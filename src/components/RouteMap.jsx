@@ -37,13 +37,16 @@ export default function RouteMap({ date, onClose }) {
   const mapObj = useRef(null);
   const overlays = useRef([]);
 
+  const [loading, setLoading] = useState(true);
+
   useEffect(() => {
     let alive = true;
-    setRoute(null);
+    setLoading(true);
     setError('');
     api('GET', `/route?date=${date}&mode=${mode}`)
       .then((r) => alive && setRoute(r))
-      .catch((e) => alive && setError(e.message));
+      .catch((e) => alive && setError(e.message))
+      .finally(() => alive && setLoading(false));
     return () => { alive = false; };
   }, [date, mode]);
 
@@ -51,7 +54,9 @@ export default function RouteMap({ date, onClose }) {
     if (!route?.points?.length) return;
     loadGoogleMaps().then(() => {
       const g = window.google.maps;
-      if (!mapObj.current) {
+      if (!mapEl.current) return;
+      if (!mapObj.current || mapObj.current.getDiv() !== mapEl.current) {
+        overlays.current = [];
         mapObj.current = new g.Map(mapEl.current, { center: { lat: 49.2827, lng: -123.1207 }, zoom: 12, mapTypeControl: false, streetViewControl: false });
       }
       overlays.current.forEach((o) => o.setMap(null));
@@ -101,7 +106,7 @@ export default function RouteMap({ date, onClose }) {
         ))}
       </div>
       {error && <div className="error">{error}</div>}
-      {!route && !error && <div className="muted center">Строю маршрут…</div>}
+      {loading && <div className="muted small">Строю маршрут…</div>}
       {route && !route.points?.length && <p className="muted">В этот день нет очных занятий с адресом.</p>}
       {route && !route.home && route.points?.length > 0 && (
         <p className="field-hint warn">Домашний адрес не указан — маршрут без начала и конца дома. Укажите его в «Настройках».</p>
@@ -135,9 +140,9 @@ export default function RouteMap({ date, onClose }) {
               );
             })}
           </ol>
-          {route.skipped?.length > 0 && <p className="small muted">Не в маршруте: {route.skipped.join(', ')}</p>}
         </>
       )}
+      {route?.skipped?.length > 0 && <p className="small muted">Не в маршруте: {route.skipped.join(', ')}</p>}
     </Modal>
   );
 }
