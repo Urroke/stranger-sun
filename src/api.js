@@ -1,4 +1,5 @@
-export const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:3000').replace(/\/$/, '');
+const rawUrl = (import.meta.env.VITE_API_URL || 'http://localhost:3000').trim().replace(/\/+$/, '');
+export const API_URL = /^https?:\/\//.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
 
 let token = null;
 try { token = localStorage.getItem('ss_token'); } catch { /* storage unavailable */ }
